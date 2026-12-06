@@ -9,6 +9,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
+<script src="https://js.puter.com/v2/"></script>
 <style>
   :root {
     --bg: #eaf5fa; --card: #ffffff; --ink: #18293a; --muted: #6b7c8d; --line: #e2eaf1;
@@ -204,21 +205,25 @@
   <!-- 0. SETTINGS -->
   <section class="card" id="settingsCard">
     <details id="settingsDetails">
-      <summary>⚙️ Ustawienia (kod dostępu, model)</summary>
-      <label for="accessCode">Kod dostępu</label>
-      <input type="password" id="accessCode" autocomplete="off" placeholder="wpisz otrzymany kod">
-      <div class="row" style="margin-top:6px">
-        <label style="margin:0;font-weight:500;display:flex;gap:6px;align-items:center">
-          <input type="checkbox" id="rememberKey" checked> Zapamiętaj na tym urządzeniu
-        </label>
+      <summary>⚙️ Ustawienia (konto, model)</summary>
+      <label>Darmowe konto Puter</label>
+      <div class="row">
+        <button class="primary small" id="puterSignIn">Zaloguj się / załóż konto</button>
+        <span class="hint" id="puterStatus" style="margin:0">Sprawdzam…</span>
       </div>
-      <p class="hint">Z kodem nie potrzebujesz własnego klucza API ani konta Claude.</p>
+      <p class="hint">Aplikacja jest darmowa: AI działa przez darmowe konto Puter (puter.com), bez klucza API i bez konta Claude.
+        Konto zakładasz raz, w okienku, które się otworzy. Darmowy limit jest ograniczony i odnawia się co miesiąc.</p>
 
       <details style="margin-top:12px">
         <summary style="font-weight:600;font-size:14px">Mam własny klucz API (opcjonalnie)</summary>
         <label for="apiKey">Klucz API Anthropic</label>
         <input type="password" id="apiKey" autocomplete="off" placeholder="sk-ant-...">
-        <p class="hint">Jeśli wpiszesz klucz, aplikacja użyje go zamiast kodu. Klucz jest przechowywany tylko w tej przeglądarce i wysyłany wyłącznie do api.anthropic.com.</p>
+        <div class="row" style="margin-top:6px">
+          <label style="margin:0;font-weight:500;display:flex;gap:6px;align-items:center">
+            <input type="checkbox" id="rememberKey" checked> Zapamiętaj na tym urządzeniu
+          </label>
+        </div>
+        <p class="hint">Jeśli wpiszesz klucz, aplikacja użyje go zamiast konta Puter. Klucz jest przechowywany tylko w tej przeglądarce i wysyłany wyłącznie do api.anthropic.com.</p>
       </details>
 
       <label for="model">Model</label>
@@ -228,7 +233,7 @@
       </select>
 
       <div class="privacy">
-        🔒 <b>Jak płyną dane:</b> z kodem dostępu zdjęcie przechodzi przez serwer pośredni aplikacji (Supabase, Frankfurt), który niczego nie zapisuje, i trafia do API Anthropic. Z własnym kluczem idzie bezpośrednio do API Anthropic.
+        🔒 <b>Jak płyną dane:</b> zdjęcie trafia z tego telefonu przez usługę Puter (puter.com) do modelu Claude. Aplikacja nie ma własnego serwera. Z własnym kluczem API zdjęcie idzie bezpośrednio do API Anthropic.
         Przed wysłaniem zdjęcie jest kopiowane bez metadanych (GPS, model telefonu), a zasłonięte miejsca są trwale zamalowane.
         Wyniki są tylko w pamięci strony i znikają po jej zamknięciu albo kliknięciu „Wyczyść wszystko”.
       </div>
@@ -363,7 +368,6 @@
 "use strict";
 
 /* ---------- state ---------- */
-const PROXY_URL = 'https://ramgprmjeymdmksyzjps.supabase.co/functions/v1/polonista';
 const MAX_EDGE = 2400;          // px, long edge sent to the API
 const JPEG_Q = 0.88;
 let pages = [];                 // {id, bitmapCanvas, rects:[{x,y,w,h}], canvasEl}
@@ -381,10 +385,9 @@ function safeGet(k) { try { return localStorage.getItem(k); } catch { return nul
 function safeSet(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} }
 
 function loadSettings() {
-  const key = safeGet('ap_key'), code = safeGet('ap_code');
+  const key = safeGet('ap_key');
   if (key) $('apiKey').value = key;
-  if (code) $('accessCode').value = code;
-  if (!key && !code) $('settingsDetails').open = true;
+  safeSet('ap_code', null);
   $('model').value = safeGet('ap_model') || 'claude-opus-5-5';
   $('topic').value = safeGet('ap_topic') || '';
   $('criteria').value = safeGet('ap_criteria') || '';
@@ -392,11 +395,41 @@ function loadSettings() {
 function saveKey() {
   const keep = $('rememberKey').checked;
   safeSet('ap_key', keep && $('apiKey').value.trim() ? $('apiKey').value.trim() : null);
-  safeSet('ap_code', keep && $('accessCode').value.trim() ? $('accessCode').value.trim() : null);
 }
 $('apiKey').addEventListener('change', saveKey);
-$('accessCode').addEventListener('change', saveKey);
-$('rememberKey').addEventListener('change', saveKey);
+
+/* ---------- Puter (darmowe konto, bez klucza) ---------- */
+function puterReady() { return typeof window.puter !== 'undefined' && puter.auth; }
+async function puterRefresh() {
+  if (!puterReady()) { $('puterStatus').textContent = 'Nie udało się wczytać Puter. Sprawdź internet.'; return false; }
+  let ok = false;
+  try { ok = await puter.auth.isSignedIn(); } catch {}
+  if (ok) {
+    let name = '';
+    try { name = (await puter.auth.getUser())?.username || ''; } catch {}
+    $('puterStatus').textContent = '✓ Zalogowano' + (name ? ' (' + name + ')' : '');
+    $('puterSignIn').classList.add('hidden');
+  } else {
+    $('puterStatus').textContent = 'Niezalogowano';
+    $('puterSignIn').classList.remove('hidden');
+    if (!$('apiKey').value.trim()) $('settingsDetails').open = true;
+  }
+  return ok;
+}
+function puterErrorText(e) {
+  const code = e?.code || e?.error?.code || '';
+  if (code === 'insufficient_funds') return 'Skończył się darmowy miesięczny limit konta Puter. Odnowi się na początku miesiąca.';
+  if (code === 'popup_blocked') return 'Przeglądarka zablokowała okienko logowania Puter. Zezwól na wyskakujące okienka dla tej strony i spróbuj ponownie.';
+  if (code === 'auth_window_closed') return 'Zamknięto okienko logowania Puter. Zaloguj się, żeby sprawdzić pracę.';
+  if (code === 'too_many_requests') return 'Za dużo zapytań naraz. Spróbuj za chwilę.';
+  return 'Błąd Puter: ' + (e?.message || e?.error?.message || (typeof e === 'string' ? e : JSON.stringify(e)));
+}
+$('puterSignIn').addEventListener('click', async () => {
+  hideError();
+  if (!puterReady()) { showError('Nie udało się wczytać Puter. Sprawdź internet i odśwież stronę.'); return; }
+  try { await puter.auth.signIn(); } catch (e) { showError(puterErrorText(e)); }
+  puterRefresh();
+});$('rememberKey').addEventListener('change', saveKey);
 $('model').addEventListener('change', () => safeSet('ap_model', $('model').value));
 $('topic').addEventListener('input', () => safeSet('ap_topic', $('topic').value));
 $('criteria').addEventListener('input', () => safeSet('ap_criteria', $('criteria').value));
@@ -495,7 +528,9 @@ function exportPage(p) {
   ctx.drawImage(p.base, 0, 0);
   ctx.fillStyle = '#000';
   for (const r of p.rects) ctx.fillRect(r.x, r.y, r.w, r.h);
-  return c.toDataURL('image/jpeg', JPEG_Q);   // re-encode = no EXIF/GPS
+  let q = JPEG_Q, url = c.toDataURL('image/jpeg', q);   // re-encode = no EXIF/GPS
+  while (url.length > 6.0e6 && q > 0.5) { q -= 0.1; url = c.toDataURL('image/jpeg', q); }  // < ~4.5 MB (limit Puter: 5 MB)
+  return url;
 }
 
 /* ---------- prompt ---------- */
@@ -540,8 +575,15 @@ Zwróć WYŁĄCZNIE poprawny JSON, bez komentarza i bez bloków kodu, według sc
 async function analyze() {
   hideError();
   const key = $('apiKey').value.trim();
-  const code = $('accessCode').value.trim();
-  if (!key && !code) { $('settingsDetails').open = true; showError('Wpisz kod dostępu w Ustawieniach (na górze strony).'); return; }
+  if (!key) {
+    if (!puterReady()) { showError('Nie udało się wczytać Puter. Sprawdź internet i odśwież stronę.'); return; }
+    let signed = false;
+    try { const r = puter.auth.isSignedIn(); signed = r instanceof Promise ? await r : r; } catch {}
+    if (!signed) {
+      try { await puter.auth.signIn(); } catch (e) { showError(puterErrorText(e)); puterRefresh(); return; }
+      puterRefresh();
+    }
+  }
   saveKey();
   const btn = $('analyzeBtn');
   btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Czytam pracę… (do ok. 1–2 min)';
@@ -554,26 +596,36 @@ async function analyze() {
     });
     content.push({ type: 'text', text: buildPrompt(sentImages.length) });
 
-    const headers = key
-      ? { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }
-      : { 'content-type': 'application/json', 'x-access-code': code };
-    const resp = await fetch(key ? 'https://api.anthropic.com/v1/messages' : PROXY_URL, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ model: $('model').value, max_tokens: 16000, messages: [{ role: 'user', content }] })
-    });
-    const data = await resp.json().catch(() => ({}));
-    if (!resp.ok) {
-      const msg = data?.error?.message || resp.statusText;
-      if (resp.status === 403 && !key) throw new Error('Nieprawidłowy kod dostępu. Sprawdź kod w Ustawieniach.');
-      if (resp.status === 413) throw new Error(msg);
-      if (resp.status === 401) throw new Error('Nieprawidłowy klucz API (401). Sprawdź klucz w Ustawieniach.');
-      if (resp.status === 429) throw new Error('Za dużo zapytań lub brak środków na koncie API (429). ' + msg);
-      if (resp.status === 529 || resp.status === 503) throw new Error('Serwer AI jest chwilowo przeciążony. Spróbuj za minutę.');
-      throw new Error(`Błąd API ${resp.status}: ${msg}`);
+    let text;
+    if (key) {
+      const resp = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+        body: JSON.stringify({ model: $('model').value, max_tokens: 16000, messages: [{ role: 'user', content }] })
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        const msg = data?.error?.message || resp.statusText;
+        if (resp.status === 401) throw new Error('Nieprawidłowy klucz API (401). Sprawdź klucz w Ustawieniach.');
+        if (resp.status === 429) throw new Error('Za dużo zapytań lub brak środków na koncie API (429). ' + msg);
+        if (resp.status === 529 || resp.status === 503) throw new Error('Serwer AI jest chwilowo przeciążony. Spróbuj za minutę.');
+        throw new Error(`Błąd API ${resp.status}: ${msg}`);
+      }
+      text = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+      if (data.stop_reason === 'max_tokens') throw new Error('Odpowiedź AI została ucięta (praca za długa). Spróbuj wysłać mniej stron naraz.');
+    } else {
+      // Puter: obrazy jako części image_url z data URL
+      const parts = content.map(c => c.type === 'image'
+        ? { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + c.source.data } }
+        : c);
+      let resp;
+      try {
+        resp = await puter.ai.chat([{ role: 'user', content: parts }], false,
+          { model: 'anthropic/' + $('model').value, max_tokens: 16000, normalize: true });
+      } catch (e) { throw new Error(puterErrorText(e)); }
+      const c = resp?.message?.content;
+      text = typeof c === 'string' ? c : Array.isArray(c) ? c.map(b => b.text || '').join('') : String(resp ?? '');
     }
-    const text = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
-    if (data.stop_reason === 'max_tokens') throw new Error('Odpowiedź AI została ucięta (praca za długa). Spróbuj wysłać mniej stron naraz.');
     showResult(parseJson(text));
   } catch (e) {
     showError(e.message || String(e));
@@ -818,6 +870,7 @@ $('demoBtn').addEventListener('click', () => {
 
 /* ---------- boot ---------- */
 loadSettings(); renderPages();
+window.addEventListener('load', () => puterRefresh());
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
