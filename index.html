@@ -204,15 +204,22 @@
   <!-- 0. SETTINGS -->
   <section class="card" id="settingsCard">
     <details id="settingsDetails">
-      <summary>⚙️ Ustawienia (klucz API, model)</summary>
-      <label for="apiKey">Klucz API Anthropic</label>
-      <input type="password" id="apiKey" autocomplete="off" placeholder="sk-ant-...">
+      <summary>⚙️ Ustawienia (kod dostępu, model)</summary>
+      <label for="accessCode">Kod dostępu</label>
+      <input type="password" id="accessCode" autocomplete="off" placeholder="wpisz otrzymany kod">
       <div class="row" style="margin-top:6px">
         <label style="margin:0;font-weight:500;display:flex;gap:6px;align-items:center">
-          <input type="checkbox" id="rememberKey"> Zapamiętaj na tym urządzeniu
+          <input type="checkbox" id="rememberKey" checked> Zapamiętaj na tym urządzeniu
         </label>
       </div>
-      <p class="hint">Klucz jest przechowywany tylko w tej przeglądarce i wysyłany wyłącznie do api.anthropic.com.</p>
+      <p class="hint">Z kodem nie potrzebujesz własnego klucza API ani konta Claude.</p>
+
+      <details style="margin-top:12px">
+        <summary style="font-weight:600;font-size:14px">Mam własny klucz API (opcjonalnie)</summary>
+        <label for="apiKey">Klucz API Anthropic</label>
+        <input type="password" id="apiKey" autocomplete="off" placeholder="sk-ant-...">
+        <p class="hint">Jeśli wpiszesz klucz, aplikacja użyje go zamiast kodu. Klucz jest przechowywany tylko w tej przeglądarce i wysyłany wyłącznie do api.anthropic.com.</p>
+      </details>
 
       <label for="model">Model</label>
       <select id="model">
@@ -221,7 +228,7 @@
       </select>
 
       <div class="privacy">
-        🔒 <b>Jak płyną dane:</b> zdjęcie trafia bezpośrednio z tego telefonu do API Anthropic, bez żadnego serwera pośredniego.
+        🔒 <b>Jak płyną dane:</b> z kodem dostępu zdjęcie przechodzi przez serwer pośredni aplikacji (Supabase, Frankfurt), który niczego nie zapisuje, i trafia do API Anthropic. Z własnym kluczem idzie bezpośrednio do API Anthropic.
         Przed wysłaniem zdjęcie jest kopiowane bez metadanych (GPS, model telefonu), a zasłonięte miejsca są trwale zamalowane.
         Wyniki są tylko w pamięci strony i znikają po jej zamknięciu albo kliknięciu „Wyczyść wszystko”.
       </div>
@@ -261,7 +268,7 @@
     <button class="primary big" id="analyzeBtn" disabled>Sprawdź pracę</button>
     <p class="hint" id="analyzeHint">Dodaj co najmniej jedno zdjęcie.</p>
     <div id="analyzeError" class="error hidden"></div>
-    <p class="hint" style="margin-top:10px">Chcesz zobaczyć, jak wyglądają wyniki, bez klucza API? <button class="small" id="demoBtn">Pokaż przykład</button></p>
+    <p class="hint" style="margin-top:10px">Chcesz zobaczyć, jak wyglądają wyniki, bez wysyłania pracy? <button class="small" id="demoBtn">Pokaż przykład</button></p>
   </section>
 
   <!-- 4. RESULTS -->
@@ -356,6 +363,7 @@
 "use strict";
 
 /* ---------- state ---------- */
+const PROXY_URL = 'https://ramgprmjeymdmksyzjps.supabase.co/functions/v1/polonista';
 const MAX_EDGE = 2400;          // px, long edge sent to the API
 const JPEG_Q = 0.88;
 let pages = [];                 // {id, bitmapCanvas, rects:[{x,y,w,h}], canvasEl}
@@ -373,18 +381,21 @@ function safeGet(k) { try { return localStorage.getItem(k); } catch { return nul
 function safeSet(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} }
 
 function loadSettings() {
-  const key = safeGet('ap_key');
-  if (key) { $('apiKey').value = key; $('rememberKey').checked = true; }
-  else { $('settingsDetails').open = true; }
+  const key = safeGet('ap_key'), code = safeGet('ap_code');
+  if (key) $('apiKey').value = key;
+  if (code) $('accessCode').value = code;
+  if (!key && !code) $('settingsDetails').open = true;
   $('model').value = safeGet('ap_model') || 'claude-opus-5-5';
   $('topic').value = safeGet('ap_topic') || '';
   $('criteria').value = safeGet('ap_criteria') || '';
 }
 function saveKey() {
-  if ($('rememberKey').checked && $('apiKey').value.trim()) safeSet('ap_key', $('apiKey').value.trim());
-  else safeSet('ap_key', null);
+  const keep = $('rememberKey').checked;
+  safeSet('ap_key', keep && $('apiKey').value.trim() ? $('apiKey').value.trim() : null);
+  safeSet('ap_code', keep && $('accessCode').value.trim() ? $('accessCode').value.trim() : null);
 }
 $('apiKey').addEventListener('change', saveKey);
+$('accessCode').addEventListener('change', saveKey);
 $('rememberKey').addEventListener('change', saveKey);
 $('model').addEventListener('change', () => safeSet('ap_model', $('model').value));
 $('topic').addEventListener('input', () => safeSet('ap_topic', $('topic').value));
@@ -529,7 +540,8 @@ Zwróć WYŁĄCZNIE poprawny JSON, bez komentarza i bez bloków kodu, według sc
 async function analyze() {
   hideError();
   const key = $('apiKey').value.trim();
-  if (!key) { $('settingsDetails').open = true; showError('Wpisz klucz API w Ustawieniach (na górze strony).'); return; }
+  const code = $('accessCode').value.trim();
+  if (!key && !code) { $('settingsDetails').open = true; showError('Wpisz kod dostępu w Ustawieniach (na górze strony).'); return; }
   saveKey();
   const btn = $('analyzeBtn');
   btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Czytam pracę… (do ok. 1–2 min)';
@@ -542,19 +554,19 @@ async function analyze() {
     });
     content.push({ type: 'text', text: buildPrompt(sentImages.length) });
 
-    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    const headers = key
+      ? { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }
+      : { 'content-type': 'application/json', 'x-access-code': code };
+    const resp = await fetch(key ? 'https://api.anthropic.com/v1/messages' : PROXY_URL, {
       method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        'x-api-key': key,
-        'anthropic-version': '2023-06-01',
-        'anthropic-dangerous-direct-browser-access': 'true'
-      },
+      headers,
       body: JSON.stringify({ model: $('model').value, max_tokens: 16000, messages: [{ role: 'user', content }] })
     });
     const data = await resp.json().catch(() => ({}));
     if (!resp.ok) {
       const msg = data?.error?.message || resp.statusText;
+      if (resp.status === 403 && !key) throw new Error('Nieprawidłowy kod dostępu. Sprawdź kod w Ustawieniach.');
+      if (resp.status === 413) throw new Error(msg);
       if (resp.status === 401) throw new Error('Nieprawidłowy klucz API (401). Sprawdź klucz w Ustawieniach.');
       if (resp.status === 429) throw new Error('Za dużo zapytań lub brak środków na koncie API (429). ' + msg);
       if (resp.status === 529 || resp.status === 503) throw new Error('Serwer AI jest chwilowo przeciążony. Spróbuj za minutę.');
