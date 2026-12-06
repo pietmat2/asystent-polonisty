@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asystent polonisty</title>
+<meta name="theme-color" content="#1f3a5f">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root {
+    --bg: #f6f4ef; --card: #ffffff; --ink: #1d1d1f; --muted: #6b6b70; --line: #e3e0d8;
+    --accent: #1f3a5f; --accent-soft: #e6edf5;
+    --red: #b3261e; --red-soft: #fbe9e7; --green: #1e6b3a; --green-soft: #e5f3ea;
+    --amber: #8a5a00; --amber-soft: #fdf1d8;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { background: var(--accent); color: #fff; padding: 14px 16px; position: sticky; top: 0; z-index: 10; }
+  header h1 { margin: 0; font-size: 18px; font-weight: 650; }
+  header p { margin: 2px 0 0; font-size: 13px; opacity: .85; }
+  main { max-width: 760px; margin: 0 auto; padding: 12px 12px 80px; }
+  section.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin: 12px 0; }
+  h2 { font-size: 17px; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+  h2 .num { background: var(--accent); color: #fff; border-radius: 50%; width: 24px; height: 24px; display: inline-grid; place-items: center; font-size: 13px; flex: none; }
+  h3 { font-size: 15px; margin: 16px 0 8px; }
+  label { display: block; font-size: 14px; font-weight: 600; margin: 10px 0 4px; }
+  input[type=text], input[type=password], select, textarea {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: #fff; }
+  textarea { min-height: 70px; resize: vertical; }
+  .hint { font-size: 13px; color: var(--muted); margin: 4px 0 0; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  button, .btn { font: inherit; font-weight: 600; border: 0; border-radius: 10px; padding: 11px 16px; cursor: pointer;
+    background: var(--accent-soft); color: var(--accent); display: inline-flex; align-items: center; gap: 6px; }
+  button.primary, .btn.primary { background: var(--accent); color: #fff; }
+  button.big { width: 100%; justify-content: center; padding: 15px; font-size: 17px; }
+  button.danger { background: var(--red-soft); color: var(--red); }
+  button.small { padding: 7px 11px; font-size: 14px; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  input[type=file] { display: none; }
+  .privacy { background: var(--green-soft); color: var(--green); border-radius: 10px; padding: 10px 12px; font-size: 13.5px; margin-top: 10px; }
+  .warn { background: var(--amber-soft); color: var(--amber); border-radius: 10px; padding: 10px 12px; font-size: 13.5px; margin-top: 10px; }
+  .error { background: var(--red-soft); color: var(--red); border-radius: 10px; padding: 10px 12px; font-size: 14px; margin-top: 10px; white-space: pre-wrap; }
+  details summary { cursor: pointer; font-weight: 650; }
+  /* pages / redaction */
+  .page { border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin: 10px 0; background: #faf9f6; }
+  .page-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-weight: 600; font-size: 14px; }
+  .canvas-wrap { position: relative; touch-action: none; }
+  .canvas-wrap canvas { width: 100%; height: auto; display: block; border-radius: 8px; background: #ddd; }
+  /* results */
+  .badges { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+  .badge { font-size: 13px; font-weight: 650; padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+  .badge.g { background: var(--green-soft); color: var(--green); }
+  .badge.a { background: var(--amber-soft); color: var(--amber); }
+  .badge.r { background: var(--red-soft); color: var(--red); }
+  .transcript { white-space: pre-wrap; background: #faf9f6; border: 1px solid var(--line); border-radius: 10px; padding: 12px; font-family: Georgia, serif; font-size: 16px; line-height: 1.6; }
+  .transcript mark { background: var(--amber-soft); color: var(--amber); border-radius: 4px; padding: 0 2px; }
+  .filters { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+  .chip { font-size: 13px; padding: 6px 11px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink); font-weight: 600; }
+  .chip.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .err { border: 1px solid var(--line); border-left: 5px solid var(--line); border-radius: 12px; padding: 12px; margin: 10px 0; background: #fff; }
+  .err.p-wysoka { border-left-color: #2e8b57; }
+  .err.p-srednia { border-left-color: #d49a1c; }
+  .err.p-niska { border-left-color: #c0392b; }
+  .err.v-ok { background: #f3faf5; }
+  .err.v-fp { background: #fdf3f2; opacity: .75; }
+  .err-top { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); font-weight: 600; }
+  .fix { font-size: 17px; margin: 6px 0; }
+  .fix .bad { color: var(--red); text-decoration: line-through; text-decoration-thickness: 1px; }
+  .fix .good { color: var(--green); font-weight: 650; }
+  .why { font-size: 14px; color: #3a3a3c; }
+  .unsure { font-size: 13px; color: var(--amber); margin-top: 4px; }
+  .verdict { display: flex; gap: 8px; margin-top: 10px; }
+  .verdict button { flex: 1; justify-content: center; padding: 9px; font-size: 14px; background: #f1efe9; color: var(--ink); }
+  .verdict button.ok.on { background: var(--green); color: #fff; }
+  .verdict button.fp.on { background: var(--red); color: #fff; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+  .stat { background: #faf9f6; border: 1px solid var(--line); border-radius: 10px; padding: 10px; text-align: center; }
+  .stat b { display: block; font-size: 24px; }
+  .stat span { font-size: 12.5px; color: var(--muted); }
+  ul.plain { margin: 6px 0; padding-left: 20px; }
+  .missed-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; margin: 6px 0; background: #fff; font-size: 15px; }
+  .thumbs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+  .thumbs img { height: 90px; border-radius: 8px; border: 1px solid var(--line); cursor: zoom-in; }
+  #viewer { position: fixed; inset: 0; background: rgba(0,0,0,.92); z-index: 50; display: none; overflow: auto; }
+  #viewer img { width: 200%; max-width: none; display: block; }
+  #viewer .close { position: fixed; top: 10px; right: 10px; z-index: 51; background: #fff; color: #000; }
+  #viewer .zoom { position: fixed; bottom: 14px; right: 10px; z-index: 51; display: flex; gap: 8px; }
+  .spinner { width: 22px; height: 22px; border: 3px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .hidden { display: none !important; }
+  footer { text-align: center; font-size: 12px; color: var(--muted); margin-top: 24px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Asystent polonisty</h1>
+  <p>AI podpowiada, nauczyciel decyduje.</p>
+</header>
+
+<main>
+
+  <!-- 0. SETTINGS -->
+  <section class="card" id="settingsCard">
+    <details id="settingsDetails">
+      <summary>⚙️ Ustawienia (klucz API, model)</summary>
+      <label for="apiKey">Klucz API Anthropic</label>
+      <input type="password" id="apiKey" autocomplete="off" placeholder="sk-ant-...">
+      <div class="row" style="margin-top:6px">
+        <label style="margin:0;font-weight:500;display:flex;gap:6px;align-items:center">
+          <input type="checkbox" id="rememberKey"> Zapamiętaj na tym urządzeniu
+        </label>
+      </div>
+      <p class="hint">Klucz jest przechowywany tylko w tej przeglądarce i wysyłany wyłącznie do api.anthropic.com.</p>
+
+      <label for="model">Model</label>
+      <select id="model">
+        <option value="claude-opus-5-5">Claude Opus 5.5 — najlepszy odczyt pisma (droższy)</option>
+        <option value="claude-sonnet-5-5">Claude Sonnet 5.5 — szybszy i tańszy</option>
+      </select>
+
+      <div class="privacy">
+        🔒 <b>Jak płyną dane:</b> zdjęcie trafia bezpośrednio z tego telefonu do API Anthropic, bez żadnego serwera pośredniego.
+        Przed wysłaniem zdjęcie jest kopiowane bez metadanych (GPS, model telefonu), a zasłonięte miejsca są trwale zamalowane.
+        Wyniki są tylko w pamięci strony i znikają po jej zamknięciu albo kliknięciu „Wyczyść wszystko”.
+      </div>
+      <div class="warn">
+        ⚠️ Wersja testowa: używaj <b>fikcyjnych prac</b> (np. napisanych samodzielnie „pismem ucznia”), nie prawdziwych prac uczniów.
+      </div>
+    </details>
+  </section>
+
+  <!-- 1. CRITERIA -->
+  <section class="card">
+    <h2><span class="num">1</span> Zadanie i kryteria <span class="hint" style="font-weight:400">(opcjonalne)</span></h2>
+    <label for="topic">Temat / polecenie</label>
+    <textarea id="topic" placeholder="np. Czy warto marzyć? Odwołaj się do Lalki B. Prusa i innego tekstu kultury."></textarea>
+    <label for="criteria">Na co szczególnie zwrócić uwagę</label>
+    <textarea id="criteria" placeholder="np. wymagane min. 300 słów; lektura obowiązkowa: Lalka; zwróć uwagę na interpunkcję w zdaniach złożonych"></textarea>
+    <p class="hint">Zapisuje się w telefonie, żeby nie wpisywać tego przy każdej pracy.</p>
+  </section>
+
+  <!-- 2. PHOTOS -->
+  <section class="card">
+    <h2><span class="num">2</span> Zdjęcia pracy</h2>
+    <div class="row">
+      <label class="btn primary" for="camInput" style="margin:0">📷 Zrób zdjęcie</label>
+      <label class="btn" for="galInput" style="margin:0">🖼️ Z galerii</label>
+      <input type="file" id="camInput" accept="image/*" capture="environment">
+      <input type="file" id="galInput" accept="image/*" multiple>
+    </div>
+    <p class="hint">Fotografuj płasko, przy dobrym świetle, całą stronę. Każda strona to osobne zdjęcie, w kolejności.</p>
+    <p class="hint"><b>Zasłanianie:</b> przeciągnij palcem po zdjęciu, żeby zamalować na czarno imię, nazwisko lub numer. AI nie zobaczy tego miejsca.</p>
+    <div id="pages"></div>
+  </section>
+
+  <!-- 3. ANALYZE -->
+  <section class="card">
+    <h2><span class="num">3</span> Analiza</h2>
+    <button class="primary big" id="analyzeBtn" disabled>Sprawdź pracę</button>
+    <p class="hint" id="analyzeHint">Dodaj co najmniej jedno zdjęcie.</p>
+    <div id="analyzeError" class="error hidden"></div>
+    <p class="hint" style="margin-top:10px">Chcesz zobaczyć, jak wyglądają wyniki, bez klucza API? <button class="small" id="demoBtn">Pokaż przykład</button></p>
+  </section>
+
+  <!-- 4. RESULTS -->
+  <section class="card hidden" id="results">
+    <h2><span class="num">4</span> Wyniki: propozycje do zatwierdzenia</h2>
+    <div class="badges" id="summaryBadges"></div>
+    <p class="hint" id="legibilityNote"></p>
+
+    <div id="illegibleBox" class="warn hidden"></div>
+
+    <h3>Zdjęcia (dotknij, aby powiększyć)</h3>
+    <div class="thumbs" id="thumbs"></div>
+
+    <h3>Błędy zaproponowane przez AI</h3>
+    <p class="hint">Oceń każdą propozycję: <b>✓ Trafny</b>, jeśli to prawdziwy błąd ucznia, <b>✗ Fałszywy alarm</b>, jeśli AI się pomyliło, np. źle odczytało pismo.</p>
+    <div class="filters" id="filters"></div>
+    <div id="errorsList"></div>
+
+    <h3>Przeoczone błędy</h3>
+    <p class="hint">Dopisz błędy, które są w pracy, a których AI nie znalazło.</p>
+    <div class="row">
+      <input type="text" id="missedText" placeholder="np. kturych → których" style="flex:1;min-width:180px">
+      <select id="missedCat" style="width:auto">
+        <option>ortografia</option><option>interpunkcja</option><option>fleksja</option>
+        <option>składnia</option><option>leksyka</option><option>frazeologia</option><option>styl</option>
+      </select>
+      <button class="small primary" id="addMissed">Dodaj</button>
+    </div>
+    <div id="missedList"></div>
+
+    <h3>Wynik testu</h3>
+    <div class="stats" id="stats"></div>
+
+    <h3>Warunki formalne</h3>
+    <div id="formal"></div>
+
+    <h3>Do oceny nauczyciela</h3>
+    <p class="hint">AI tego nie ocenia, tylko zwraca uwagę.</p>
+    <ul class="plain" id="forTeacher"></ul>
+
+    <details style="margin-top:14px">
+      <summary>Transkrypcja (co AI odczytało)</summary>
+      <p class="hint">Na żółto słowa, których odczytu AI nie jest pewne.</p>
+      <div id="transcript"></div>
+    </details>
+
+    <div class="row" style="margin-top:18px">
+      <button class="primary" id="exportCsv">⬇️ Eksport do arkusza (CSV)</button>
+      <button class="danger" id="clearAll">🗑️ Wyczyść wszystko</button>
+    </div>
+  </section>
+
+  <footer>Prototyp testowy. Nic nie jest zapisywane na serwerze.</footer>
+</main>
+
+<div id="viewer">
+  <button class="close small" id="viewerClose">✕ Zamknij</button>
+  <div class="zoom"><button class="small" id="zoomOut">−</button><button class="small" id="zoomIn">+</button></div>
+  <img id="viewerImg" alt="Powiększone zdjęcie pracy">
+</div>
+
+<script>
+"use strict";
+
+/* ---------- state ---------- */
+const MAX_EDGE = 2400;          // px, long edge sent to the API
+const JPEG_Q = 0.88;
+let pages = [];                 // {id, bitmapCanvas, rects:[{x,y,w,h}], canvasEl}
+let result = null;              // parsed AI response
+let verdicts = {};              // errorId -> 'ok' | 'fp'
+let missed = [];                // {text, cat}
+let filter = 'wszystkie';
+let sentImages = [];            // dataURLs of redacted images (for viewer)
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- settings ---------- */
+function safeGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
+function safeSet(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} }
+
+function loadSettings() {
+  const key = safeGet('ap_key');
+  if (key) { $('apiKey').value = key; $('rememberKey').checked = true; }
+  else { $('settingsDetails').open = true; }
+  $('model').value = safeGet('ap_model') || 'claude-opus-5-5';
+  $('topic').value = safeGet('ap_topic') || '';
+  $('criteria').value = safeGet('ap_criteria') || '';
+}
+function saveKey() {
+  if ($('rememberKey').checked && $('apiKey').value.trim()) safeSet('ap_key', $('apiKey').value.trim());
+  else safeSet('ap_key', null);
+}
+$('apiKey').addEventListener('change', saveKey);
+$('rememberKey').addEventListener('change', saveKey);
+$('model').addEventListener('change', () => safeSet('ap_model', $('model').value));
+$('topic').addEventListener('input', () => safeSet('ap_topic', $('topic').value));
+$('criteria').addEventListener('input', () => safeSet('ap_criteria', $('criteria').value));
+
+/* ---------- photos ---------- */
+async function fileToCanvas(file) {
+  let bmp;
+  try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+  catch {
+    bmp = await new Promise((res, rej) => {
+      const img = new Image(); img.onload = () => res(img); img.onerror = rej;
+      img.src = URL.createObjectURL(file);
+    });
+  }
+  const w0 = bmp.width, h0 = bmp.height;
+  const scale = Math.min(1, MAX_EDGE / Math.max(w0, h0));
+  const c = document.createElement('canvas');
+  c.width = Math.round(w0 * scale); c.height = Math.round(h0 * scale);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  if (bmp.close) bmp.close();
+  return c;
+}
+
+async function addFiles(fileList) {
+  for (const f of fileList) {
+    if (!f.type.startsWith('image/')) continue;
+    try {
+      const base = await fileToCanvas(f);
+      pages.push({ id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()), base, rects: [] });
+    } catch (e) { showError('Nie udało się wczytać zdjęcia: ' + e.message); }
+  }
+  renderPages();
+}
+$('camInput').addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });
+$('galInput').addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });
+
+function drawPage(p, preview) {
+  const ctx = p.canvasEl.getContext('2d');
+  ctx.drawImage(p.base, 0, 0);
+  ctx.fillStyle = '#000';
+  for (const r of p.rects) ctx.fillRect(r.x, r.y, r.w, r.h);
+  if (preview) {
+    ctx.fillStyle = 'rgba(0,0,0,.6)';
+    ctx.fillRect(preview.x, preview.y, preview.w, preview.h);
+  }
+}
+
+function renderPages() {
+  const wrap = $('pages'); wrap.innerHTML = '';
+  pages.forEach((p, i) => {
+    const div = document.createElement('div'); div.className = 'page';
+    div.innerHTML = `
+      <div class="page-head"><span>Strona ${i + 1}</span>
+        <span class="row">
+          <button class="small" data-act="top">Zasłoń górę</button>
+          <button class="small" data-act="undo">Cofnij</button>
+          <button class="small danger" data-act="del">Usuń</button>
+        </span></div>
+      <div class="canvas-wrap"></div>`;
+    const cv = document.createElement('canvas');
+    cv.width = p.base.width; cv.height = p.base.height;
+    p.canvasEl = cv;
+    div.querySelector('.canvas-wrap').appendChild(cv);
+    drawPage(p);
+    attachRedaction(p);
+    div.querySelector('[data-act=top]').onclick = () => { p.rects.push({ x: 0, y: 0, w: p.base.width, h: Math.round(p.base.height * 0.12) }); drawPage(p); };
+    div.querySelector('[data-act=undo]').onclick = () => { p.rects.pop(); drawPage(p); };
+    div.querySelector('[data-act=del]').onclick = () => { pages = pages.filter(x => x !== p); renderPages(); };
+    wrap.appendChild(div);
+  });
+  $('analyzeBtn').disabled = pages.length === 0;
+  $('analyzeHint').textContent = pages.length ? `${pages.length} ${pages.length === 1 ? 'strona' : (pages.length < 5 ? 'strony' : 'stron')} gotowe do sprawdzenia.` : 'Dodaj co najmniej jedno zdjęcie.';
+}
+
+function attachRedaction(p) {
+  const cv = p.canvasEl; let start = null; let cur = null;
+  const pt = (e) => {
+    const r = cv.getBoundingClientRect();
+    return { x: (e.clientX - r.left) * cv.width / r.width, y: (e.clientY - r.top) * cv.height / r.height };
+  };
+  const norm = (a, b) => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) });
+  cv.addEventListener('pointerdown', e => { start = pt(e); cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', e => { if (!start) return; cur = norm(start, pt(e)); drawPage(p, cur); });
+  const end = () => {
+    if (start && cur && cur.w > 8 && cur.h > 8) p.rects.push(cur);
+    start = null; cur = null; drawPage(p);
+  };
+  cv.addEventListener('pointerup', end);
+  cv.addEventListener('pointercancel', end);
+}
+
+function exportPage(p) {
+  const c = document.createElement('canvas');
+  c.width = p.base.width; c.height = p.base.height;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(p.base, 0, 0);
+  ctx.fillStyle = '#000';
+  for (const r of p.rects) ctx.fillRect(r.x, r.y, r.w, r.h);
+  return c.toDataURL('image/jpeg', JPEG_Q);   // re-encode = no EXIF/GPS
+}
+
+/* ---------- prompt ---------- */
+function buildPrompt(nPages) {
+  const topic = $('topic').value.trim();
+  const crit = $('criteria').value.trim();
+  return `Jesteś asystentem doświadczonego polonisty w polskim liceum. Dostajesz ${nPages} ${nPages === 1 ? 'zdjęcie' : 'zdjęcia'} odręcznej pracy pisemnej ucznia (wypracowania), w kolejności stron.
+
+Twoja rola: odciążyć nauczyciela z mechanicznej części sprawdzania. NIE wystawiasz oceny ani punktów. Ostateczną decyzję zawsze podejmuje nauczyciel.
+
+${topic ? 'TEMAT / POLECENIE: ' + topic + '\n' : ''}${crit ? 'WSKAZÓWKI NAUCZYCIELA: ' + crit + '\n' : ''}
+ZASADY ODCZYTU (najważniejsze):
+1. Przepisuj DOKŁADNIE to, co jest napisane, litera po literze. NIE poprawiaj tekstu podczas odczytu. Jeśli uczeń napisał „kturych”, zapisz „kturych”. Jeśli brakuje ogonka lub kreski, nie dopisuj go.
+2. Jeśli nie masz pewności co do litery lub znaku diakrytycznego (ą, ę, ć, ś, ź, ż, ł, ó, ń), zapisz słowo w transkrypcji jako [?słowo]. Błędy oparte na takim słowie dostają pewność „niska” i opis powodu niepewności.
+3. Fragmentów, których nie da się odczytać, NIE zgaduj. Zapisz je w transkrypcji jako [nieczytelne] i dodaj do listy „nieczytelne”.
+4. Czarne prostokąty to obszary celowo zasłonięte. Ignoruj je.
+5. Jeśli w treści pojawi się imię i nazwisko prywatnej osoby, np. podpis, zastąp je w transkrypcji przez [imię].
+
+ZASADY WSKAZYWANIA BŁĘDÓW:
+- Kategorie: ortografia, interpunkcja, fleksja, składnia, leksyka, frazeologia, styl.
+- Wskazuj tylko rzeczywiste błędy zgodne z normą współczesnej polszczyzny (zasady pisowni PWN, interpunkcja polska). Nie wymyślaj błędów i nie oznaczaj stylu, który jest tylko kwestią gustu.
+- Pewność: „wysoka”, gdy jesteś pewien i odczytu, i tego, że to błąd; „srednia”, gdy odczyt jest prawdopodobny albo ocena dyskusyjna; „niska”, gdy błąd zależy od niepewnego odczytu pisma.
+- „fragment” to dokładny cytat z pracy, kilka słów, w formie zapisanej przez ucznia. „poprawnie” to poprawiona forma.
+- „linia” to przybliżony numer wiersza tekstu na danej stronie, licząc od góry, tylko wiersze z tekstem.
+
+OCENA MERYTORYCZNA należy do nauczyciela. W „do_oceny_nauczyciela” wypisz krótko 2–5 neutralnych obserwacji, na które warto spojrzeć, np. czy jest teza, czy argumentacja jest spójna, czy wniosek wynika z treści, czy odwołania do lektury są trafne. Bez wystawiania ocen.
+
+Zwróć WYŁĄCZNIE poprawny JSON, bez komentarza i bez bloków kodu, według schematu:
+{
+  "czytelnosc": "dobra" | "srednia" | "slaba",
+  "czytelnosc_uwagi": "krótko: co utrudniało odczyt",
+  "transkrypcja": [ { "strona": 1, "tekst": "..." } ],
+  "liczba_slow": 0,
+  "bledy": [ { "id": 1, "strona": 1, "linia": 1, "kategoria": "ortografia", "fragment": "...", "poprawnie": "...", "uzasadnienie": "krótko, jedna linijka", "pewnosc": "wysoka" | "srednia" | "niska", "powod_niepewnosci": "" } ],
+  "warunki_formalne": { "teza": "jest / brak / niejasna + krótko", "odwolanie_do_lektury": "krótko", "dlugosc": "krótko, w odniesieniu do wymagań, jeśli podano", "uwagi": "" },
+  "nieczytelne": [ { "strona": 1, "linia": 1, "opis": "..." } ],
+  "do_oceny_nauczyciela": [ "..." ]
+}`;
+}
+
+/* ---------- API ---------- */
+async function analyze() {
+  hideError();
+  const key = $('apiKey').value.trim();
+  if (!key) { $('settingsDetails').open = true; showError('Wpisz klucz API w Ustawieniach (na górze strony).'); return; }
+  saveKey();
+  const btn = $('analyzeBtn');
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Czytam pracę… (do ok. 1–2 min)';
+  try {
+    sentImages = pages.map(exportPage);
+    const content = [];
+    sentImages.forEach((url, i) => {
+      content.push({ type: 'text', text: `Strona ${i + 1}:` });
+      content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: url.split(',')[1] } });
+    });
+    content.push({ type: 'text', text: buildPrompt(sentImages.length) });
+
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-api-key': key,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({ model: $('model').value, max_tokens: 16000, messages: [{ role: 'user', content }] })
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      const msg = data?.error?.message || resp.statusText;
+      if (resp.status === 401) throw new Error('Nieprawidłowy klucz API (401). Sprawdź klucz w Ustawieniach.');
+      if (resp.status === 429) throw new Error('Za dużo zapytań lub brak środków na koncie API (429). ' + msg);
+      if (resp.status === 529 || resp.status === 503) throw new Error('Serwer AI jest chwilowo przeciążony. Spróbuj za minutę.');
+      throw new Error(`Błąd API ${resp.status}: ${msg}`);
+    }
+    const text = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+    if (data.stop_reason === 'max_tokens') throw new Error('Odpowiedź AI została ucięta (praca za długa). Spróbuj wysłać mniej stron naraz.');
+    showResult(parseJson(text));
+  } catch (e) {
+    showError(e.message || String(e));
+  } finally {
+    btn.disabled = pages.length === 0; btn.textContent = 'Sprawdź pracę';
+  }
+}
+$('analyzeBtn').addEventListener('click', analyze);
+
+function parseJson(text) {
+  const a = text.indexOf('{'), b = text.lastIndexOf('}');
+  if (a < 0 || b < 0) throw new Error('AI nie zwróciło wyników w oczekiwanym formacie. Spróbuj ponownie.');
+  try { return JSON.parse(text.slice(a, b + 1)); }
+  catch { throw new Error('Nie udało się odczytać odpowiedzi AI (zły JSON). Spróbuj ponownie.'); }
+}
+
+/* ---------- results ---------- */
+function normConf(p) { p = String(p || '').toLowerCase(); return p.startsWith('wys') ? 'wysoka' : p.startsWith('ni') ? 'niska' : 'srednia'; }
+
+function showResult(r) {
+  result = r; verdicts = {}; missed = []; filter = 'wszystkie';
+  (result.bledy || []).forEach((e, i) => { e.id = e.id ?? i + 1; e.pewnosc = normConf(e.pewnosc); });
+  $('results').classList.remove('hidden');
+
+  const leg = r.czytelnosc || '?';
+  const legCls = leg === 'dobra' ? 'g' : leg === 'slaba' ? 'r' : 'a';
+  const errs = r.bledy || [];
+  const by = (c) => errs.filter(e => e.pewnosc === c).length;
+  $('summaryBadges').innerHTML = `
+    <span class="badge ${legCls}">Czytelność: ${esc(leg)}</span>
+    <span class="badge">Słów: ~${esc(r.liczba_slow ?? '?')}</span>
+    <span class="badge">Propozycji: ${errs.length}</span>
+    <span class="badge g">wysoka: ${by('wysoka')}</span>
+    <span class="badge a">średnia: ${by('srednia')}</span>
+    <span class="badge r">niska: ${by('niska')}</span>`;
+  $('legibilityNote').textContent = r.czytelnosc_uwagi || '';
+
+  const ill = r.nieczytelne || [];
+  if (ill.length) {
+    $('illegibleBox').classList.remove('hidden');
+    $('illegibleBox').innerHTML = '<b>Fragmenty nieczytelne, do sprawdzenia ręcznie:</b><ul class="plain">' +
+      ill.map(x => `<li>Strona ${esc(x.strona)}, linia ~${esc(x.linia)}: ${esc(x.opis)}</li>`).join('') + '</ul>';
+  } else $('illegibleBox').classList.add('hidden');
+
+  $('thumbs').innerHTML = sentImages.map((u, i) => `<img src="${u}" data-i="${i}" alt="Strona ${i + 1}">`).join('') ||
+    '<span class="hint">Brak zdjęć (tryb przykładu).</span>';
+  $('thumbs').querySelectorAll('img').forEach(img => img.onclick = () => openViewer(sentImages[+img.dataset.i]));
+
+  const f = r.warunki_formalne || {};
+  $('formal').innerHTML = `<ul class="plain">
+    <li><b>Teza:</b> ${esc(f.teza || '—')}</li>
+    <li><b>Odwołanie do lektury:</b> ${esc(f.odwolanie_do_lektury || '—')}</li>
+    <li><b>Długość:</b> ${esc(f.dlugosc || ('~' + (r.liczba_slow ?? '?') + ' słów'))}</li>
+    ${f.uwagi ? `<li><b>Uwagi:</b> ${esc(f.uwagi)}</li>` : ''}</ul>`;
+
+  $('forTeacher').innerHTML = (r.do_oceny_nauczyciela || []).map(x => `<li>${esc(x)}</li>`).join('') || '<li>—</li>';
+
+  $('transcript').innerHTML = (r.transkrypcja || []).map(t =>
+    `<p class="hint" style="margin:10px 0 4px"><b>Strona ${esc(t.strona)}</b></p><div class="transcript">${
+      esc(t.tekst).replace(/\[(\?[^\]]*|nieczytelne)\]/g, '<mark>[$1]</mark>')}</div>`).join('');
+
+  renderFilters(); renderErrors(); renderMissed(); renderStats();
+  $('results').scrollIntoView({ behavior: 'smooth' });
+}
+
+function renderFilters() {
+  const opts = ['wszystkie', 'wysoka', 'srednia', 'niska', 'nieocenione'];
+  const label = { wszystkie: 'Wszystkie', wysoka: '🟢 Wysoka', srednia: '🟡 Średnia', niska: '🔴 Niska', nieocenione: 'Nieocenione' };
+  $('filters').innerHTML = opts.map(o => `<button class="chip ${filter === o ? 'on' : ''}" data-f="${o}">${label[o]}</button>`).join('');
+  $('filters').querySelectorAll('button').forEach(b => b.onclick = () => { filter = b.dataset.f; renderFilters(); renderErrors(); });
+}
+
+function renderErrors() {
+  const errs = (result?.bledy || []).filter(e =>
+    filter === 'wszystkie' ? true : filter === 'nieocenione' ? !verdicts[e.id] : e.pewnosc === filter);
+  const confLabel = { wysoka: '🟢 pewność wysoka', srednia: '🟡 pewność średnia', niska: '🔴 pewność niska' };
+  $('errorsList').innerHTML = errs.map(e => `
+    <div class="err p-${e.pewnosc} ${verdicts[e.id] ? 'v-' + verdicts[e.id] : ''}" data-id="${esc(e.id)}">
+      <div class="err-top"><span>${esc(e.kategoria)} · str. ${esc(e.strona ?? 1)}, linia ~${esc(e.linia ?? '?')}</span><span>${confLabel[e.pewnosc]}</span></div>
+      <div class="fix"><span class="bad">${esc(e.fragment)}</span> → <span class="good">${esc(e.poprawnie)}</span></div>
+      <div class="why">${esc(e.uzasadnienie)}</div>
+      ${e.powod_niepewnosci ? `<div class="unsure">⚠️ ${esc(e.powod_niepewnosci)}</div>` : ''}
+      <div class="verdict">
+        <button class="ok ${verdicts[e.id] === 'ok' ? 'on' : ''}" data-v="ok">✓ Trafny</button>
+        <button class="fp ${verdicts[e.id] === 'fp' ? 'on' : ''}" data-v="fp">✗ Fałszywy alarm</button>
+      </div>
+    </div>`).join('') || '<p class="hint">Brak pozycji w tym filtrze.</p>';
+  $('errorsList').querySelectorAll('.err').forEach(card => {
+    card.querySelectorAll('.verdict button').forEach(b => b.onclick = () => {
+      const id = card.dataset.id; const key = isNaN(+id) ? id : +id;
+      verdicts[key] = verdicts[key] === b.dataset.v ? undefined : b.dataset.v;
+      if (!verdicts[key]) delete verdicts[key];
+      renderErrors(); renderStats();
+    });
+  });
+}
+
+function renderMissed() {
+  $('missedList').innerHTML = missed.map((m, i) => `
+    <div class="missed-item"><span><b>${esc(m.cat)}:</b> ${esc(m.text)}</span>
+      <button class="small danger" data-i="${i}">Usuń</button></div>`).join('');
+  $('missedList').querySelectorAll('button').forEach(b => b.onclick = () => { missed.splice(+b.dataset.i, 1); renderMissed(); renderStats(); });
+}
+$('addMissed').addEventListener('click', () => {
+  const t = $('missedText').value.trim(); if (!t) return;
+  missed.push({ text: t, cat: $('missedCat').value }); $('missedText').value = '';
+  renderMissed(); renderStats();
+});
+$('missedText').addEventListener('keydown', e => { if (e.key === 'Enter') $('addMissed').click(); });
+
+function computeStats() {
+  const errs = result?.bledy || [];
+  const ok = errs.filter(e => verdicts[e.id] === 'ok').length;
+  const fp = errs.filter(e => verdicts[e.id] === 'fp').length;
+  const un = errs.length - ok - fp;
+  const ms = missed.length;
+  const precision = ok + fp ? Math.round(100 * ok / (ok + fp)) : null;
+  const recall = ok + ms ? Math.round(100 * ok / (ok + ms)) : null;
+  return { total: errs.length, ok, fp, un, ms, precision, recall };
+}
+function renderStats() {
+  const s = computeStats();
+  $('stats').innerHTML = `
+    <div class="stat"><b style="color:var(--green)">${s.ok}</b><span>trafne</span></div>
+    <div class="stat"><b style="color:var(--red)">${s.fp}</b><span>fałszywe alarmy</span></div>
+    <div class="stat"><b style="color:var(--amber)">${s.ms}</b><span>przeoczone</span></div>
+    <div class="stat"><b>${s.un}</b><span>jeszcze nieocenione</span></div>
+    <div class="stat"><b>${s.precision ?? '—'}${s.precision != null ? '%' : ''}</b><span>trafność (ile propozycji AI było słusznych)</span></div>
+    <div class="stat"><b>${s.recall ?? '—'}${s.recall != null ? '%' : ''}</b><span>wykrywalność (ile błędów AI znalazło)</span></div>`;
+}
+
+/* ---------- CSV export (generated locally) ---------- */
+function csvCell(v) { v = String(v ?? ''); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+$('exportCsv').addEventListener('click', () => {
+  if (!result) return;
+  const s = computeStats();
+  const rows = [['Źródło', 'Strona', 'Linia', 'Kategoria', 'Fragment', 'Poprawnie', 'Uzasadnienie', 'Pewność AI', 'Werdykt nauczyciela']];
+  (result.bledy || []).forEach(e => rows.push(['AI', e.strona, e.linia, e.kategoria, e.fragment, e.poprawnie, e.uzasadnienie, e.pewnosc,
+    verdicts[e.id] === 'ok' ? 'trafny' : verdicts[e.id] === 'fp' ? 'fałszywy alarm' : 'nieoceniony']));
+  missed.forEach(m => rows.push(['Nauczyciel (przeoczone przez AI)', '', '', m.cat, m.text, '', '', '', 'przeoczony']));
+  rows.push([]);
+  rows.push(['Podsumowanie', '', '', '', '', '', '', '', '']);
+  rows.push(['Czytelność', result.czytelnosc ?? '']);
+  rows.push(['Liczba słów', result.liczba_slow ?? '']);
+  rows.push(['Trafne', s.ok]); rows.push(['Fałszywe alarmy', s.fp]); rows.push(['Przeoczone', s.ms]); rows.push(['Nieocenione', s.un]);
+  rows.push(['Trafność %', s.precision ?? '']); rows.push(['Wykrywalność %', s.recall ?? '']);
+  rows.push(['Model', $('model').value]);
+  const csv = '﻿' + rows.map(r => r.map(csvCell).join(';')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'sprawdzanie-' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.csv';
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+});
+
+/* ---------- clear ---------- */
+$('clearAll').addEventListener('click', () => {
+  if (!confirmClear()) return;
+  pages = []; result = null; verdicts = {}; missed = []; sentImages = [];
+  renderPages(); $('results').classList.add('hidden'); hideError();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+let clearArmed = false;
+function confirmClear() {
+  // two-tap confirmation without a blocking browser dialog
+  if (clearArmed) { clearArmed = false; $('clearAll').textContent = '🗑️ Wyczyść wszystko'; return true; }
+  clearArmed = true; $('clearAll').textContent = 'Na pewno? Dotknij ponownie';
+  setTimeout(() => { clearArmed = false; $('clearAll').textContent = '🗑️ Wyczyść wszystko'; }, 4000);
+  return false;
+}
+
+/* ---------- viewer ---------- */
+let zoom = 200;
+function openViewer(src) { $('viewerImg').src = src; zoom = 200; $('viewerImg').style.width = zoom + '%'; $('viewer').style.display = 'block'; }
+$('viewerClose').onclick = () => { $('viewer').style.display = 'none'; };
+$('zoomIn').onclick = () => { zoom = Math.min(500, zoom + 50); $('viewerImg').style.width = zoom + '%'; };
+$('zoomOut').onclick = () => { zoom = Math.max(100, zoom - 50); $('viewerImg').style.width = zoom + '%'; };
+
+/* ---------- errors ---------- */
+function showError(m) { $('analyzeError').textContent = m; $('analyzeError').classList.remove('hidden'); }
+function hideError() { $('analyzeError').classList.add('hidden'); }
+
+/* ---------- demo ---------- */
+$('demoBtn').addEventListener('click', () => {
+  sentImages = [];
+  showResult({
+    czytelnosc: 'srednia',
+    czytelnosc_uwagi: 'Pismo pochylone i szybkie. Ogonki i kreski bywają niewyraźne.',
+    transkrypcja: [{ strona: 1, tekst: 'Gdy Kaczor Donald [?posedł] przywitac się z Kaczką Dziwaczka, jego umysł zamarzł. Spowodowało to niemal ostracyzację jego [?reczywistosci]. Nie potrafił sobie wyobrazić, scenariusza, w którym ta osoba była fair w stosunku do niego. Zaczął więc w głowie wymyślać powody, dla kturych Kaczka jest [?zła] osobą. A wcale tak niejest. Kaczka po prostu nie lubiła Kaczora Donalda, bo miała już innego kaczora.\n\nWniosek dla Kaczora jest taki, by, ironicznie mówiąc, nie składac wszystkich jaj w jedno [?gniazdo].' }],
+    liczba_slow: 90,
+    bledy: [
+      { id: 1, strona: 1, linia: 7, kategoria: 'ortografia', fragment: 'dla kturych', poprawnie: 'dla których', uzasadnienie: '„których” piszemy przez ó (wymiana na „kto”).', pewnosc: 'wysoka' },
+      { id: 2, strona: 1, linia: 8, kategoria: 'ortografia', fragment: 'niejest', poprawnie: 'nie jest', uzasadnienie: '„nie” z czasownikiem piszemy osobno.', pewnosc: 'wysoka' },
+      { id: 3, strona: 1, linia: 4, kategoria: 'interpunkcja', fragment: 'wyobrazić, scenariusza', poprawnie: 'wyobrazić scenariusza', uzasadnienie: 'Zbędny przecinek między orzeczeniem a dopełnieniem.', pewnosc: 'wysoka' },
+      { id: 4, strona: 1, linia: 3, kategoria: 'leksyka', fragment: 'ostracyzację jego rzeczywistości', poprawnie: 'np. wypaczenie jego obrazu rzeczywistości', uzasadnienie: 'Ostracyzm to wykluczenie z grupy. Słowa „ostracyzacja” nie ma w słowniku.', pewnosc: 'wysoka' },
+      { id: 5, strona: 1, linia: 5, kategoria: 'styl', fragment: 'była fair', poprawnie: 'była uczciwa', uzasadnienie: 'Anglicyzm o charakterze potocznym w tekście szkolnym.', pewnosc: 'wysoka' },
+      { id: 6, strona: 1, linia: 10, kategoria: 'frazeologia', fragment: 'nie składać wszystkich jaj w jedno gniazdo', poprawnie: 'nie wkładać wszystkich jajek do jednego koszyka', uzasadnienie: 'Pomieszanie dwóch związków frazeologicznych.', pewnosc: 'wysoka' },
+      { id: 7, strona: 1, linia: 2, kategoria: 'leksyka', fragment: 'umysł zamarzł', poprawnie: 'umysł zamarł', uzasadnienie: 'Prawdopodobnie pomylono „zamarznąć” z „zamrzeć”.', pewnosc: 'srednia' },
+      { id: 8, strona: 1, linia: 1, kategoria: 'ortografia', fragment: 'posedł', poprawnie: 'poszedł', uzasadnienie: 'Brak „z” w dwuznaku „sz”.', pewnosc: 'niska', powod_niepewnosci: 'Litera „z” może być niewyraźnie napisana, sprawdź na zdjęciu.' },
+      { id: 9, strona: 1, linia: 7, kategoria: 'fleksja', fragment: 'jest zła osobą', poprawnie: 'jest złą osobą', uzasadnienie: 'Narzędnik: „złą osobą”.', pewnosc: 'niska', powod_niepewnosci: 'Ogonek przy „a” mógł zostać pominięty w odczycie.' }
+    ],
+    warunki_formalne: { teza: 'brak wyraźnie sformułowanej tezy', odwolanie_do_lektury: 'nawiązanie do postaci z wiersza J. Brzechwy, bez analizy', dlugosc: 'ok. 90 słów, bardzo krótko jak na wypracowanie', uwagi: '' },
+    nieczytelne: [],
+    do_oceny_nauczyciela: ['Czy wniosek końcowy wynika z przedstawionej sytuacji?', 'Brak tezy i argumentacji, tekst ma charakter streszczenia zdarzenia.', 'Czy użycie postaci z bajki jest świadomym zabiegiem, czy pominięciem polecenia?']
+  });
+});
+
+/* ---------- boot ---------- */
+loadSettings(); renderPages();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
