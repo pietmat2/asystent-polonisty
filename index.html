@@ -16,12 +16,22 @@
     --red: #b3261e; --red-soft: #fbe9e7; --green: #1e6b3a; --green-soft: #e5f3ea;
     --amber: #8a5a00; --amber-soft: #fdf1d8;
     --radius: 14px;
+    --pl-red: #dc143c;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--ink);
     font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  header { background: var(--accent); color: #fff; padding: 14px 16px; position: sticky; top: 0; z-index: 10; }
+  header { background: var(--accent); color: #fff; padding: 14px 16px; position: sticky; top: 0; z-index: 10;
+    display: flex; align-items: center; gap: 12px;
+    /* biało-czerwona wstęga na dolnej krawędzi */
+    box-shadow: 0 3px 0 #fff, 0 6px 0 var(--pl-red); margin-bottom: 6px; }
   header h1 { margin: 0; font-size: 18px; font-weight: 650; }
+  .pl-flag { flex: none; width: 38px; height: 26px; display: block; filter: drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
+  .pl-flag .cloth { transform-origin: 0 50%; animation: flutter 3.2s ease-in-out infinite; }
+  @keyframes flutter { 0%,100% { transform: skewY(0) scaleX(1); } 50% { transform: skewY(-2.5deg) scaleX(.97); } }
+  @media (prefers-reduced-motion: reduce) { .pl-flag .cloth { animation: none; } }
+  footer .pl { display: inline-block; width: 15px; height: 10px; vertical-align: -1px; margin-right: 4px; border-radius: 2px;
+    background: linear-gradient(#fff 50%, var(--pl-red) 50%); box-shadow: 0 0 0 1px var(--line); }
   header p { margin: 2px 0 0; font-size: 13px; opacity: .85; }
   main { max-width: 760px; margin: 0 auto; padding: 12px 12px 80px; }
   section.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin: 12px 0; }
@@ -98,8 +108,27 @@
 </head>
 <body>
 <header>
-  <h1>Asystent polonisty</h1>
-  <p>AI podpowiada, nauczyciel decyduje.</p>
+  <svg class="pl-flag" viewBox="0 0 38 26" role="img" aria-label="Flaga Polski">
+    <defs>
+      <linearGradient id="plShade" x1="0" x2="1" y1="0" y2="0">
+        <stop offset="0" stop-color="#000" stop-opacity="0"/>
+        <stop offset=".45" stop-color="#000" stop-opacity=".10"/>
+        <stop offset=".7" stop-color="#fff" stop-opacity=".12"/>
+        <stop offset="1" stop-color="#000" stop-opacity=".08"/>
+      </linearGradient>
+      <clipPath id="plClip"><rect x="2" y="1" width="35" height="24" rx="2.5"/></clipPath>
+    </defs>
+    <rect x="0.5" y="0" width="1.6" height="26" rx=".8" fill="#d9d4c7"/>
+    <g class="cloth" clip-path="url(#plClip)">
+      <rect x="2" y="1" width="35" height="12" fill="#fff"/>
+      <rect x="2" y="13" width="35" height="12" fill="#dc143c"/>
+      <rect x="2" y="1" width="35" height="24" fill="url(#plShade)"/>
+    </g>
+  </svg>
+  <div>
+    <h1>Asystent polonisty</h1>
+    <p>AI podpowiada, nauczyciel decyduje.</p>
+  </div>
 </header>
 
 <main>
@@ -217,7 +246,7 @@
     </div>
   </section>
 
-  <footer>Prototyp testowy. Nic nie jest zapisywane na serwerze.</footer>
+  <footer><span class="pl" aria-hidden="true"></span>Prototyp testowy. Nic nie jest zapisywane na serwerze.</footer>
 </main>
 
 <div id="viewer">

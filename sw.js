@@ -1,5 +1,5 @@
 // Caches only the app itself (never student photos or API responses).
-const CACHE = 'polonista-v1';
+const CACHE = 'polonista-v2';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
