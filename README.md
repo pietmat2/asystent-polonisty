@@ -16,6 +16,9 @@ Do każdego polecenia dla AI dołączane są opisy siedmiu kategorii błędów (
 ## Wytyczne
 Przy zakładaniu zestawu można dodać wytyczne sprawdzania: zdjęciem, plikiem PDF lub TXT albo wklejonym tekstem. Zdjęcie jest raz przepisywane przez AI na tekst, który można poprawić. Wytyczne są zapisane w telefonie osobno dla matury, pracy klasowej i innych prac. AI proponuje punkty według nich.
 
+## Sprawdziany z kluczem odpowiedzi
+Dla prostych sprawdzianów wybierz rodzaj pracy „Sprawdzian z kluczem” i dodaj klucz: zdjęciem, plikiem PDF lub TXT albo tekstem, po jednym zadaniu w linii, np. `2a. epitet, porównanie (2 pkt)`. Bez podanych punktów zadanie jest za 1 pkt. W polu „Dodatkowe wytyczne” można dopisać zasady, np. żeby nie odejmować punktów za ortografię. AI porównuje odpowiedzi ucznia z kluczem, a nauczyciel poprawia punkty i zatwierdza całą pracę na jednym ekranie. Klucz należy do jednego zestawu.
+
 ## Jak asystent się uczy
 Model nie jest trenowany. Po zatwierdzeniu pracy do pamięci w telefonie trafiają poprawki nauczyciela: odrzucone błędy (z powodem), zmienione typy, dopisane błędy i różnice w punktach. Przy następnej pracy aplikacja dołącza do polecenia powtarzające się pomyłki. „Pamięć asystenta” w ustawieniach pokazuje, jaka część wskazanych błędów była trafna w kolejnych pracach. Błąd, którego nauczyciel nie odrzucił, liczy się jako trafny. Pamięć można wyłączyć, wyczyścić, zapisać do pliku i wczytać na innym telefonie. Pamiętanych jest ostatnich 200 prac.
 
