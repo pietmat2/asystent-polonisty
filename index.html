@@ -362,6 +362,21 @@
 
     <h3 id="proposals">Błędy zaproponowane przez AI</h3>
     <p class="hint">Oceń każdą propozycję: <b>✓ Trafny</b>, jeśli to prawdziwy błąd ucznia, <b>✗ Fałszywy alarm</b>, jeśli AI się pomyliło, np. źle odczytało pismo.</p>
+    <details style="margin:8px 0">
+      <summary style="font-size:14px">Jakich zasad pilnuje asystent</summary>
+      <ul class="plain hint">
+        <li><b>Ortografia:</b> zapis głosek, wielkie litery, pisownia łączna i rozdzielna, skróty, apostrof.</li>
+        <li><b>Interpunkcja:</b> brakujące, zbędne i niewłaściwe znaki.</li>
+        <li><b>Fleksja:</b> formy i odmiana wyrazów, także nazwisk.</li>
+        <li><b>Składnia:</b> przypadki, przyimki, zgoda, imiesłowy, szyk.</li>
+        <li><b>Leksyka:</b> znaczenie wyrazów, pleonazmy, zbędne zapożyczenia.</li>
+        <li><b>Frazeologia:</b> zniekształcone i źle użyte związki wyrazów.</li>
+        <li><b>Styl:</b> potoczność, powtórzenia, rozwlekłość, dwuznaczność.</li>
+      </ul>
+      <p class="hint">Asystent zna pisownię obowiązującą od 1 stycznia 2026. W latach 2026–2030 na egzaminach uznawana jest też dotychczasowa, więc nie zgłasza żadnej z nich.</p>
+      <p class="hint">Źródła: <a href="https://dobryslownik.pl/kompendium-regul-jezykowych/regula/492/" target="_blank" rel="noopener">Dobry słownik: rodzaje błędów</a>,
+        <a href="https://www.gov.pl/web/uw-pomorski/od-1-stycznia-2026-r---ortografia-i-interpunkcja-po-nowemu" target="_blank" rel="noopener">gov.pl: pisownia od 2026</a></p>
+    </details>
     <div class="filters" id="filters"></div>
     <div id="errorsList"></div>
 
@@ -862,6 +877,32 @@ $('learnClear').addEventListener('click', () => {
   learnArmed = setTimeout(() => { delete b.dataset.armed; b.textContent = 'Wyczyść pamięć'; }, 4000);
 });
 
+/* ---------- zasady językowe dołączane do każdego polecenia ----------
+   Podział błędów: Dobry słownik, https://dobryslownik.pl/kompendium-regul-jezykowych/regula/492/ (opis i przykłady własne).
+   Pisownia 2026: Rada Języka Polskiego, https://www.gov.pl/web/uw-pomorski/od-1-stycznia-2026-r---ortografia-i-interpunkcja-po-nowemu
+   Okres przejściowy 2026–2030 na egzaminach: komunikat CKE. */
+const CATEGORY_RULES = `CO NALEŻY DO KTÓREJ KATEGORII:
+- ortografia: zły zapis głosek (ó/u, rz/ż, ch/h, końcówki -ą/-om i -ę/-em, np. „pomógł kolegą” zamiast „kolegom”); wielka i mała litera; pisownia łączna, rozdzielna i z łącznikiem; kropka w skrótach; zbędny apostrof w odmianie, np. „John’a” zamiast „Johna”; zapis dat.
+- interpunkcja: brak znaku, np. niezamknięte przecinkiem zdanie wtrącone („Książka, którą przeczytałem jest ciekawa”); znak zbędny, np. przecinek po okoliczniku na początku zdania („W tamtych czasach, ludzie wierzyli…”) albo przed „niż” i „jak” w porównaniu bez orzeczenia; znak niewłaściwy; zły zbieg znaków, np. przy cudzysłowie.
+- fleksja: zły rodzaj lub zła forma wyrazu, np. „rozumią” zamiast „rozumieją”; zły wzór odmiany; odmienianie wyrazu nieodmiennego; brak odmiany, zwłaszcza nazwisk i imion.
+- składnia: zły przypadek po czasowniku, także po przeczeniu („nie przeczytał tę książkę”); zły przyimek; brak zgody podmiotu z orzeczeniem; zły zaimek względny albo niejasne „który”; imiesłów odnoszący się do innego podmiotu niż orzeczenie („Idąc do szkoły, padał deszcz”); wspólne dopełnienie przy wyrazach o różnej składni; zły szyk wyrazów lub zdań.
+- leksyka: wyraz użyty w złym znaczeniu; mylenie wyrazów podobnych, np. „adoptować” i „adaptować”; pleonazm („cofnąć się do tyłu”); wyraz utworzony niezgodnie z wzorami polszczyzny; zbędne zapożyczenie; nadużywanie zaimków i słów modnych.
+- frazeologia: wymieniony, pominięty lub dodany składnik utartego związku, połączenie dwóch związków, np. „odnieść porażkę” zamiast „ponieść porażkę”; związek niezrozumiany lub użyty tak, że ożywa znaczenie dosłowne.
+- styl: słowa potoczne w wypracowaniu albo mieszanie stylów; powtórzenia wyrazów i konstrukcji; rozwlekłość; niezamierzona dwuznaczność; nietrafione metafory; nieuzasadniona stylizacja.
+Jeden błąd zgłaszaj raz, w jednej, najbardziej szczegółowej kategorii. Błąd w utartym związku wyrazów to frazeologia, a nie leksyka.
+To NIE są błędy: cytat z lektury, zamierzona gra słów, uzasadniona stylizacja. Jeśli forma jest szeroko używana, a słowniki się różnią, daj pewność „niska” i napisz w powodzie niepewności, że ocena jest dyskusyjna.`;
+const spellingRules = year => `PISOWNIA OD 1 STYCZNIA 2026 (Rada Języka Polskiego). Poprawne są:
+- „nie” łącznie z przymiotnikami i przysłówkami od nich także w stopniu wyższym i najwyższym: niemilszy, nienajlepszy, nienajlepiej; „nie” zawsze łącznie z imiesłowami odmiennymi: nieprzeczytany;
+- wielką literą nazwy mieszkańców miast, dzielnic, osiedli i wsi: Warszawianin, Mokotowianin; wielką literą pojedynczy egzemplarz wyrobu: czerwony Ford;
+- cząstka „by” oddzielnie od spójników: „czy by nie pojechać” (nie dotyczy to spójników takich jak „żeby”, „aby”, „gdyby”);
+- małą literą przymiotniki od nazwisk: dramat szekspirowski, koncert chopinowski; przy -owy, -in, -ów mała lub wielka: poezja miłoszowa albo Miłoszowa;
+- półżartem, półserio, półspał, ale pół-Polka, pół-Francuzka; tuż-tuż, „tuż, tuż” albo „tuż tuż”;
+- wielką literą pierwszy wyraz nazw miejsc: Plac Zbawiciela, Aleja Róż, Kościół Mariacki, Zamek Książ, Most Poniatowskiego (ale: ulica Długa); wszystkie człony nazw lokali i nagród oprócz przyimków i spójników: Nagroda Nobla, Kawiarnia Literacka; Kometa Halleya; ale bez zmian: wyspa Uznam, półwysep Hel;
+- łącznie niby- i quasi-: nibyartysta, quasinauka; miniwieża albo mini wieża, superpomysł albo super pomysł.
+${year <= 2030
+  ? 'W latach 2026–2030 na egzaminach uznaje się pisownię starą i nową. NIE zgłaszaj jako błędu formy poprawnej według którejkolwiek z nich, np. ani „warszawianin”, ani „Warszawianin”, ani „nie najlepszy”, ani „nienajlepszy”.'
+  : 'Od 2031 roku na egzaminach obowiązuje tylko nowa pisownia.'}`;
+
 /* ---------- prompt ---------- */
 function buildPrompt(nPages) {
   const topic = $('topic').value.trim();
@@ -887,10 +928,14 @@ ZASADY ODCZYTU (najważniejsze):
 
 ZASADY WSKAZYWANIA BŁĘDÓW:
 - Kategorie: ortografia, interpunkcja, fleksja, składnia, leksyka, frazeologia, styl.
-- Wskazuj tylko rzeczywiste błędy zgodne z normą współczesnej polszczyzny (zasady pisowni PWN, interpunkcja polska). Nie wymyślaj błędów i nie oznaczaj stylu, który jest tylko kwestią gustu.
+- Wskazuj tylko rzeczywiste błędy zgodne z normą współczesnej polszczyzny i z zasadami podanymi niżej. Nie wymyślaj błędów i nie oznaczaj stylu, który jest tylko kwestią gustu.
 - Pewność: „wysoka”, gdy jesteś pewien i odczytu, i tego, że to błąd; „srednia”, gdy odczyt jest prawdopodobny albo ocena dyskusyjna; „niska”, gdy błąd zależy od niepewnego odczytu pisma.
 - „fragment” to dokładny cytat z pracy, kilka słów, w formie zapisanej przez ucznia. „poprawnie” to poprawiona forma.
 - „linia” to przybliżony numer wiersza tekstu na danej stronie, licząc od góry, tylko wiersze z tekstem.
+
+${CATEGORY_RULES}
+
+${spellingRules(new Date().getFullYear())}
 ${lessonsPrompt($('kind').value)}
 OCENA MERYTORYCZNA należy do nauczyciela. W „do_oceny_nauczyciela” wypisz krótko 2–5 neutralnych obserwacji, na które warto spojrzeć, np. czy jest teza, czy argumentacja jest spójna, czy wniosek wynika z treści, czy odwołania do lektury są trafne. Bez wystawiania ocen.
 
