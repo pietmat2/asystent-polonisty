@@ -9,6 +9,9 @@ Aplikacja webowa (PWA) wspierająca nauczyciela polskiego w sprawdzaniu odręczn
 3. Nauczyciel oznacza każdą propozycję jako ✓ trafną albo ✗ fałszywy alarm i dopisuje błędy przeoczone przez AI.
 4. Aplikacja liczy trafność i wykrywalność. Wyniki eksportuje do CSV (otwiera się w Excelu i Arkuszach Google).
 
+## Zasady językowe
+Do każdego polecenia dla AI dołączane są opisy siedmiu kategorii błędów (podział za [Dobrym słownikiem](https://dobryslownik.pl/kompendium-regul-jezykowych/regula/492/), opisy własne) i [pisownia obowiązująca od 1 stycznia 2026](https://www.gov.pl/web/uw-pomorski/od-1-stycznia-2026-r---ortografia-i-interpunkcja-po-nowemu). Zgodnie z komunikatem CKE w latach 2026–2030 uznawana jest też pisownia dotychczasowa, więc asystent nie zgłasza żadnej z nich.
+
 ## Wytyczne
 W karcie „Zadanie i kryteria” można dodać wytyczne sprawdzania: zdjęciem, plikiem PDF lub TXT albo wklejonym tekstem. Zdjęcie jest raz przepisywane przez AI na tekst, który można poprawić. Wytyczne są zapisane w telefonie osobno dla matury, pracy klasowej i innych prac. Raport zawiera obserwacje do każdego kryterium, bez punktów.
 
