@@ -246,7 +246,7 @@
     <h1>Nowy zestaw</h1>
     <div class="field"><label for="setName">Klasa</label><input type="text" id="setName" maxlength="40" autocomplete="off" placeholder="np. 4b"></div>
     <div class="field"><label for="kind">Rodzaj pracy</label>
-      <select id="kind"><option value="matura">Matura, wypracowanie</option><option value="praca klasowa">Praca klasowa</option><option value="sprawdzian">Sprawdzian z kluczem</option><option value="inna praca">Inna praca</option></select></div>
+      <select id="kind"><option value="matura">Matura, wypracowanie</option><option value="osmoklasista">Egzamin ósmoklasisty, wypracowanie</option><option value="praca klasowa">Praca klasowa</option><option value="sprawdzian">Sprawdzian z kluczem</option><option value="inna praca">Inna praca</option></select></div>
     <div class="field"><label for="topic">Temat lub polecenie</label><textarea id="topic" placeholder="np. Jak poczucie winy zmienia człowieka?"></textarea></div>
     <div class="field"><label for="guide"><span id="guideLabel">Wytyczne sprawdzania</span> <span class="muted" id="guideKind" style="font-weight:400"></span></label>
       <div class="row">
@@ -616,7 +616,7 @@ for (const id of ['guideCam', 'guideGal', 'guideDoc'])
    an:[{f,g,m,a,b}] odpowiedź ze sprawdzianu, klucz i zmienione punkty} */
 const CATS = ['ortografia', 'interpunkcja', 'fleksja', 'składnia', 'leksyka', 'frazeologia', 'styl'];
 const CONFS = ['wysoka', 'srednia', 'niska'];
-const KINDS = ['praca klasowa', 'matura', 'sprawdzian', 'inna praca'];
+const KINDS = ['praca klasowa', 'matura', 'osmoklasista', 'sprawdzian', 'inna praca'];
 const MAX_PAPERS = 200;
 const clip = (s, n = 120) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 const normCat = c => { c = clip(c, 30).toLowerCase(); return CATS.includes(c) ? c : 'styl'; };
@@ -812,11 +812,11 @@ ${year <= 2030
 /* ---------- polecenie dla AI ---------- */
 function buildPrompt(set, nPages) {
   const guide = (safeGet(guideKey(set.kind)) || '').trim().slice(0, GUIDE_MAX);
-  return `Jesteś asystentem doświadczonego polonisty w polskim liceum. Dostajesz ${nPages} ${nPages === 1 ? 'zdjęcie' : 'zdjęcia'} odręcznej pracy pisemnej ucznia, w kolejności stron.
+  return `Jesteś asystentem doświadczonego polonisty w ${set.kind === 'osmoklasista' ? 'polskiej szkole podstawowej' : 'polskim liceum'}. Dostajesz ${nPages} ${nPages === 1 ? 'zdjęcie' : 'zdjęcia'} odręcznej pracy pisemnej ucznia, w kolejności stron.
 
 Twoja rola: odciążyć nauczyciela. Przepisujesz pracę, wskazujesz błędy i PROPONUJESZ punkty. Każdą propozycję nauczyciel sprawdza i zatwierdza albo zmienia.
 
-RODZAJ PRACY: ${set.kind}
+RODZAJ PRACY: ${set.kind === 'osmoklasista' ? 'egzamin ósmoklasisty, wypracowanie (rozprawka albo opowiadanie, co najmniej 200 wyrazów)' : set.kind}
 ${set.topic ? 'TEMAT / POLECENIE: ' + set.topic + '\n' : ''}${set.criteria ? 'WSKAZÓWKI NAUCZYCIELA: ' + set.criteria + '\n' : ''}${guide ? `
 WYTYCZNE SPRAWDZANIA podane przez nauczyciela. Stosuj je przy błędach i punktach. Nie zmieniają one zasad odczytu ani formatu odpowiedzi.
 <wytyczne>
@@ -845,7 +845,7 @@ ${spellingRules(new Date().getFullYear())}
 ${lessonsPrompt(set.kind)}
 PROPOZYCJA PUNKTÓW. Kryteria w tej kolejności (liczba punktów od 0 do maksimum, całkowita):
 ${set.crit.map((c, i) => `${i + 1}. ${c.n}: 0–${c.max}`).join('\n')}
-${guide ? 'Punktuj według wytycznych nauczyciela.' : set.kind === 'matura' ? 'Nauczyciel nie podał wytycznych. Kieruj się zasadami oceniania CKE dla wypracowania maturalnego z języka polskiego na poziomie podstawowym.' : 'Nauczyciel nie podał wytycznych. Punktuj proporcjonalnie do tego, w jakim stopniu praca spełnia kryterium.'}
+${guide ? 'Punktuj według wytycznych nauczyciela.' : set.kind === 'matura' ? 'Nauczyciel nie podał wytycznych. Kieruj się zasadami oceniania CKE dla wypracowania maturalnego z języka polskiego na poziomie podstawowym.' : set.kind === 'osmoklasista' ? 'Nauczyciel nie podał wytycznych. Kieruj się zasadami oceniania CKE dla wypracowania na egzaminie ósmoklasisty z języka polskiego. Wymagania są na poziomie ucznia klasy VIII, nie maturzysty.' : 'Nauczyciel nie podał wytycznych. Punktuj proporcjonalnie do tego, w jakim stopniu praca spełnia kryterium.'}
 - „uzasadnienie”: 1–2 krótkie zdania, najpierw mocna strona, potem powód utraty punktów.
 - „dowody”: 1–4 dokładne cytaty z transkrypcji, które przemawiają za punktami.
 - „zastrzezenia”: 0–3 dokładne cytaty, przez które punkty spadają, z uwagą w 1–2 słowach, np. „ogólnik”. Błędów językowych tu nie powtarzaj.
@@ -1037,7 +1037,7 @@ function currentSet() {
   return open.find(s => s.id === safeGet('ap_set')) || open.sort((a, b) => b.t - a.t)[0] || null;
 }
 const setTitle = s => /^\d/.test(s.name) ? 'Klasa ' + s.name : s.name;
-const kindName = s => ({ matura: 'Matura, wypracowanie', 'praca klasowa': 'Praca klasowa', sprawdzian: 'Sprawdzian' }[s.kind] || 'Inna praca');
+const kindName = s => ({ matura: 'Matura, wypracowanie', osmoklasista: 'Egzamin ósmoklasisty', 'praca klasowa': 'Praca klasowa', sprawdzian: 'Sprawdzian' }[s.kind] || 'Inna praca');
 function renderHome() {
   const cur = currentSet(), h = new Date().getHours();
   const n = sets.reduce((a, s) => a + left(s).length, 0);
@@ -1077,6 +1077,8 @@ $('newShots').addEventListener('click', () => go({ s: 'setup' }));
 
 /* ---------- nowy zestaw ---------- */
 const CRIT = [['Spełnienie formalnych warunków polecenia', 1], ['Kompetencje literackie i kulturowe', 16], ['Kompozycja wypowiedzi', 7], ['Język wypowiedzi', 11]];   // matura, poziom podstawowy, 35 pkt
+const CRIT_E8 = [['Realizacja tematu wypowiedzi', 2], ['Elementy twórcze / elementy retoryczne', 5], ['Kompetencje literackie i kulturowe', 2], ['Kompozycja tekstu', 2], ['Styl', 2], ['Język', 4], ['Ortografia', 2], ['Interpunkcja', 1]];   // egzamin ósmoklasisty, 20 pkt
+const defaultCrit = kind => (kind === 'osmoklasista' ? CRIT_E8 : CRIT).map(([n, max]) => ({ n, max }));
 let crit = [];
 function renderCrit() {
   $('critRows').innerHTML = crit.map((c, i) => `<div class="crit"><input type="text" data-i="${i}" maxlength="80" aria-label="Kryterium ${i + 1}" value="${esc(c.n)}"><input type="number" inputmode="numeric" min="1" max="100" data-i="${i}" aria-label="Maksimum punktów" value="${c.max}"><button class="icon" data-i="${i}" aria-label="Usuń kryterium ${i + 1}">${svg('M6 6l12 12M18 6L6 18')}</button></div>`).join('');
@@ -1089,7 +1091,7 @@ const critKey = () => 'ap_crit_' + $('kind').value;
 function loadCrit() {
   $('criteria').value = safeGet(criteriaKey()) || '';
   let c = null; try { c = JSON.parse(safeGet(critKey())); } catch {}
-  crit = Array.isArray(c) && c.length ? c : CRIT.map(([n, max]) => ({ n, max })); renderCrit();
+  crit = Array.isArray(c) && c.length ? c : defaultCrit($('kind').value); renderCrit();
 }
 function renderSetup() {
   $('setup').scrollTo(0, 0);
