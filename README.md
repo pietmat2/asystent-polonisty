@@ -4,7 +4,7 @@ Aplikacja webowa (PWA) wspierająca nauczyciela polskiego w sprawdzaniu odręczn
 **AI podpowiada, nauczyciel decyduje.** Aplikacja proponuje punkty, ale każde kryterium zatwierdza nauczyciel.
 
 ## Co robi
-1. Zakładasz zestaw, np. „4b”: rodzaj pracy, temat, wytyczne oraz kryteria z punktami. Domyślne są cztery kryteria matury podstawowej (35 pkt), a dla egzaminu ósmoklasisty osiem kryteriów z tabeli egzaminatora (20 pkt). Gdy nauczyciel nie doda własnych wytycznych, AI ocenia rozprawkę ósmoklasisty według kryteriów CKE, w tym progów: ortografia 2 pkt do 1 błędu, 1 pkt przy 2–3, 0 pkt od 4; interpunkcja 1 pkt do 5 błędów.
+1. Zakładasz zestaw, np. „4b”: rodzaj pracy, temat, wytyczne oraz kryteria z punktami. Domyślne są cztery kryteria matury podstawowej (35 pkt), a dla egzaminu ósmoklasisty osiem kryteriów z tabeli egzaminatora (20 pkt). Gdy nauczyciel nie doda własnych wytycznych, AI ocenia rozprawkę ósmoklasisty według kryteriów CKE, w tym progów: ortografia 2 pkt do 1 błędu, 1 pkt przy 2–3, 0 pkt od 4; interpunkcja 1 pkt do 9 błędów.
 2. Robisz zdjęcia prac jedna po drugiej i zamalowujesz palcem imię i nazwisko.
 3. AI (Claude) przepisuje tekst, wskazuje błędy i proponuje punkty za każde kryterium z krótkim uzasadnieniem. Czyta bieżącą pracę i jedną na zapas.
 4. Zatwierdzasz kryteria po kolei albo zmieniasz punkty. W kryterium języka dotykasz błędu, żeby zmienić jego typ, odrzucić go albo oznaczyć jako źle odczytany. Pominięte błędy dopisujesz.
