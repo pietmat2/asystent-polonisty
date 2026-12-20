@@ -810,6 +810,18 @@ ${year <= 2030
   : 'Od 2031 roku na egzaminach obowiązuje tylko nowa pisownia.'}`;
 
 /* ---------- polecenie dla AI ---------- */
+// Kryteria oceny rozprawki według CKE (egzamin ósmoklasisty), z arkusza nauczyciela
+const E8_RULES = `Nauczyciel nie podał własnych wytycznych. Punktuj według kryteriów CKE dla rozprawki na egzaminie ósmoklasisty, na poziomie ucznia klasy VIII, nie maturzysty:
+1. Realizacja tematu (2/1/0): forma wypowiedzi zgodna z formą wskazaną w poleceniu; wszystkie pozostałe elementy polecenia uwzględnione; wypowiedź w całości dotyczy problemu wskazanego w poleceniu.
+2. Elementy retoryczne (5/4/3/2/1/0): pogłębiona argumentacja; argumenty odwołujące się np. do faktów, logiki, emocji, zilustrowane odpowiednimi przykładami ORAZ/LUB przykłady wykorzystane w funkcji argumentacyjnej; argumenty i przykłady uporządkowane, np. zhierarchizowane.
+3. Kompetencje literackie i kulturowe (2/1/0): funkcjonalne wykorzystanie znajomości lektury obowiązkowej wskazanej w poleceniu (oraz innego tekstu literackiego lub tekstu kultury, jeżeli polecenie tego wymaga); poprawność rzeczowa.
+4. Kompozycja (2/1/0): kompozycja zgodna z formą wypowiedzi; graficznie wyodrębnione akapity; dopuszczalna 1 usterka w zakresie spójności ALBO logiki wypowiedzi, ALBO podziału na funkcjonalne akapity.
+5. Styl (2/1/0): styl odpowiedni do treści i formy wypowiedzi; jednolity.
+6. Język (4/3/2/1/0): szeroki zakres środków językowych, tzn. zróżnicowana składnia oraz zróżnicowana leksyka, w tym np. bogata frazeologia i precyzyjne słownictwo, umożliwiające pełną i swobodną realizację tematu; uwzględnij też liczbę błędów językowych.
+7. Ortografia: 2 pkt – nie więcej niż 1 błąd ortograficzny; 1 pkt – 2–3 błędy; 0 pkt – 4 błędy i więcej.
+8. Interpunkcja: 1 pkt – nie więcej niż 5 błędów interpunkcyjnych; 0 pkt – więcej.
+W kryteriach 7 i 8 policz błędy z listy „bledy” i przyznaj punkty dokładnie według tych progów; w uzasadnieniu podaj liczbę błędów. Rozprawka musi mieć co najmniej 200 wyrazów.`;
+
 function buildPrompt(set, nPages) {
   const guide = (safeGet(guideKey(set.kind)) || '').trim().slice(0, GUIDE_MAX);
   return `Jesteś asystentem doświadczonego polonisty w ${set.kind === 'osmoklasista' ? 'polskiej szkole podstawowej' : 'polskim liceum'}. Dostajesz ${nPages} ${nPages === 1 ? 'zdjęcie' : 'zdjęcia'} odręcznej pracy pisemnej ucznia, w kolejności stron.
@@ -845,7 +857,7 @@ ${spellingRules(new Date().getFullYear())}
 ${lessonsPrompt(set.kind)}
 PROPOZYCJA PUNKTÓW. Kryteria w tej kolejności (liczba punktów od 0 do maksimum, całkowita):
 ${set.crit.map((c, i) => `${i + 1}. ${c.n}: 0–${c.max}`).join('\n')}
-${guide ? 'Punktuj według wytycznych nauczyciela.' : set.kind === 'matura' ? 'Nauczyciel nie podał wytycznych. Kieruj się zasadami oceniania CKE dla wypracowania maturalnego z języka polskiego na poziomie podstawowym.' : set.kind === 'osmoklasista' ? 'Nauczyciel nie podał wytycznych. Kieruj się zasadami oceniania CKE dla wypracowania na egzaminie ósmoklasisty z języka polskiego. Wymagania są na poziomie ucznia klasy VIII, nie maturzysty.' : 'Nauczyciel nie podał wytycznych. Punktuj proporcjonalnie do tego, w jakim stopniu praca spełnia kryterium.'}
+${guide ? 'Punktuj według wytycznych nauczyciela.' : set.kind === 'matura' ? 'Nauczyciel nie podał wytycznych. Kieruj się zasadami oceniania CKE dla wypracowania maturalnego z języka polskiego na poziomie podstawowym.' : set.kind === 'osmoklasista' ? E8_RULES : 'Nauczyciel nie podał wytycznych. Punktuj proporcjonalnie do tego, w jakim stopniu praca spełnia kryterium.'}
 - „uzasadnienie”: 1–2 krótkie zdania, najpierw mocna strona, potem powód utraty punktów.
 - „dowody”: 1–4 dokładne cytaty z transkrypcji, które przemawiają za punktami.
 - „zastrzezenia”: 0–3 dokładne cytaty, przez które punkty spadają, z uwagą w 1–2 słowach, np. „ogólnik”. Błędów językowych tu nie powtarzaj.
